@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="EN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GT COLOR CONVERTER</title>
+    <link rel="icon" type="image/png" href="https://codehs.com/uploads/451160565a37ddbe82ca0d427cff2eda">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @font-face {
+            font-family: 'GOGGA';
+            src: url('Gogga_Thorax.otf') format('opentype');
+        }
+
+        * {
+            font-family: 'GOGGA', sans-serif !important;
+            text-transform: uppercase !important;
+            box-sizing: border-box;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: #FFCC44; border-radius: 10px; }
+
+        body, html {
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background-color: #0D1117;
+            background-image: radial-gradient(circle at top, #1A2E1A 0%, #0D1117 100%);
+            color: #F2E8CF;
+        }
+
+        /* NOTIFICATION BANNER - squarer, solid red, no glow, clean X button */
+        #notification-banner {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #FF4444;
+            color: #FFFFFF;
+            padding: 12px 24px;
+            font-size: 1.25rem;
+            font-weight: 900;
+            border-radius: 15px;
+            border: 2px solid #CC0000;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            cursor: pointer;
+            box-shadow: none;
+            white-space: nowrap;
+        }
+
+        #notification-banner span {
+            flex: 1;
+        }
+
+        #notification-banner button {
+            background: #000000;
+            color: #FFFFFF;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: background 0.2s;
+        }
+
+        #notification-banner button:hover {
+            background: #333333;
+        }
+
+        body.has-banner {
+            padding-top: 0;
+        }
+
+        .main-layout {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: rgba(0, 0, 0, 0.4);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            backdrop-filter: blur(20px);
+            z-index: 10;
+            flex-shrink: 0;
+            overflow-y: auto;
+            max-height: 100vh;
+            scrollbar-width: thin;
+            scrollbar-color: #FFCC44 rgba(0,0,0,0.2);
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #FFCC44;
+            border-radius: 10px;
+        }
+
+        .sidebar.hidden {
+            transform: translateX(-100%);
+        }
+
+        .tab {
+            padding: 16px 25px;
+            font-size: 1.4rem;
+            color: #F2E8CF;
+            opacity: 0.4;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            opacity: 0.8;
+            background: rgba(255, 255, 255, 0.05);
+            padding-left: 35px;
+            color: #FFCC44;
+        }
+
+        .tab.active {
+            opacity: 1;
+            color: #FFCC44;
+            background: linear-gradient(90deg, rgba(255, 204, 68, 0.1) 0%, rgba(255, 204, 68, 0) 100%);
+            border-left: 5px solid #FFCC44;
+            padding-left: 35px;
+            text-shadow: 0 0 15px rgba(255, 204, 68, 0.4);
+        }
+
+        .tab.new::after {
+            content: "NEW";
+            background: #FF4444;
+            color: white;
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-left: 10px;
+            vertical-align: super;
+        }
+
+        .content-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            overflow-y: auto;
+        }
+
+        .content-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .content-container::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+        }
+
+        .content-container::-webkit-scrollbar-thumb {
+            background: #FFCC44;
+            border-radius: 10px;
+        }
+
+        .content-panel {
+            display: none;
+            width: 100%;
+            max-width: 1200px;
+            padding: 40px 40px;
+            flex-direction: column;
+            align-items: center;
+            transition: max-width 0.4s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+
+        .sidebar.hidden ~ .content-container .content-panel {
+            max-width: 1400px;
+        }
+
+        .content-panel:not(#converter) {
+            height: auto;
+            min-height: 100%;
+        }
+
+        #converter {
+            justify-content: center;
+        }
+
+        .content-panel.active {
+            display: flex;
+            animation: panelFade 0.3s ease-out;
+        }
+
+        @keyframes panelFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo-img {
+            width: 400px;
+            max-width: 35vw;
+            filter: drop-shadow(0 4px 15px rgba(0,0,0,0.4));
+            margin-bottom: 0.8rem;
+        }
+
+        .gtag-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            padding: 3rem;
+            width: 100%;
+            max-width: 1000px;
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.4);
+            transition: max-width 0.4s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+
+        .sidebar.hidden ~ .content-container .gtag-card {
+            max-width: 1200px;
+        }
+
+        .famous-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            width: 100%;
+            transition: grid-template-columns 0.4s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+
+        .famous-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 35px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .sidebar.hidden ~ .content-container .famous-grid {
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        .famous-item:hover {
+            transform: scale(1.05);
+            border-color: #FFCC44;
+            background: rgba(255, 204, 68, 0.1);
+        }
+
+        .color-box-huge {
+            width: 100%;
+            height: 100px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .trading-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 24px;
+            width: 100%;
+        }
+
+        .trading-card {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.25s ease;
+        }
+
+        .trading-card:hover {
+            transform: translateY(-6px);
+            border-color: #FFCC44;
+            box-shadow: 0 12px 40px rgba(255, 204, 68, 0.15);
+        }
+
+        .trading-card img {
+            width: 100%;
+            height: auto;
+            max-height: 420px;
+            object-fit: contain;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            background: rgba(0,0,0,0.5);
+        }
+
+        .rarity-common    { color: #cccccc; }
+        .rarity-rare      { color: #4ade80; }
+        .rarity-super     { color: #60a5fa; }
+        .rarity-ultra     { color: #c084fc; }
+        .rarity-legendary { color: #facc15; text-shadow: 0 0 12px #facc15aa; }
+
+        .gtag-button {
+            background: #FFCC44;
+            color: #000;
+            padding: 1rem 2.5rem;
+            border-radius: 15px;
+            font-weight: 900;
+            font-size: 1.2rem;
+            box-shadow: 0 10px 0 #B38F30;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.1s ease;
+        }
+
+        .gtag-button:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+        }
+
+        .gtag-button:active {
+            transform: translateY(4px);
+            box-shadow: 0 6px 0 #B38F30;
+        }
+
+        .share-btn-square {
+            width: 74px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            color: #F2E8CF;
+            box-shadow: 0 10px 0 rgba(0,0,0,0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .share-btn-square:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #FFCC44;
+            transform: translateY(-2px);
+        }
+
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; cursor: pointer; }
+        input[type=range]::-webkit-slider-runnable-track { height: 10px; background: rgba(255,255,255,0.1); border-radius: 10px; transition: background 0.2s; }
+        input[type=range]:hover::-webkit-slider-runnable-track { background: rgba(255,255,255,0.2); }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 26px; width: 26px;
+            background: #FFCC44; border-radius: 50%; margin-top: -8px;
+            border: 3px solid #000; transition: transform 0.1s;
+        }
+        input[type=range]:active::-webkit-slider-thumb { transform: scale(1.3); }
+
+        .resource-link {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            padding: 25px;
+            border-radius: 20px;
+            display: block;
+            margin-bottom: 15px;
+            transition: all 0.2s ease;
+        }
+
+        .resource-link:hover {
+            border-color: #FFCC44;
+            transform: translateX(10px);
+            background: rgba(255,204,68,0.08);
+        }
+
+        .toggle-sidebar-btn {
+            position: fixed;
+            top: 30px;
+            left: 340px;
+            width: 60px;
+            height: 60px;
+            background: #FFCC44;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            z-index: 20;
+            box-shadow: 0 8px 0 #B38F30;
+            transition: all 0.4s cubic-bezier(0.4, 0.0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+
+        .toggle-sidebar-btn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+        }
+
+        .toggle-sidebar-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #B38F30;
+        }
+
+        .toggle-sidebar-btn.sidebar-hidden {
+            left: 30px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NOTIFICATION BANNER -->
+    <div id="notification-banner" onclick="showTab('blender'); document.getElementById('notification-banner').style.display='none'">
+        <span>NEW! BLENDER PLUGIN AVAILABLE</span>
+        <button onclick="event.stopPropagation(); document.getElementById('notification-banner').style.display='none'">X</button>
+    </div>
+
+    <div class="main-layout">
+        <div class="sidebar" id="sidebar">
+            <div id="tab-converter" class="tab active" onclick="showTab('converter')">COLOR CONVERTER</div>
+            <div id="tab-blender" class="tab new" onclick="showTab('blender'); document.getElementById('notification-banner').style.display='none'">BLENDER PLUGIN</div>
+            <div id="tab-famous" class="tab" onclick="showTab('famous')">CREATOR COLORS</div>
+            <div id="tab-maps" class="tab" onclick="showTab('maps')">MAPS</div>
+            <div id="tab-gamemodes" class="tab" onclick="showTab('gamemodes')">GAMEMODES</div>
+            <div id="tab-critters" class="tab" onclick="showTab('critters')">CRITTERS</div>
+            <div id="tab-progression" class="tab" onclick="showTab('progression')">PROGRESSION</div>
+            <div id="tab-ranked" class="tab" onclick="showTab('ranked')">RANKED</div>
+            <div id="tab-trading" class="tab" onclick="showTab('trading')">TRADING CARDS</div>
+            <div id="tab-official" class="tab" onclick="showTab('official')">OFFICIAL LINKS</div>
+            <div id="tab-resources" class="tab" onclick="showTab('resources')">RESOURCES</div>
+            <div id="tab-credits" class="tab" onclick="showTab('credits')">CREDITS</div>
+        </div>
+
+        <button class="toggle-sidebar-btn" id="toggleBtn" onclick="toggleSidebar()">✕</button>
+
+        <div class="content-container">
+
+            <div id="converter" class="content-panel active">
+                <img src="https://cdn.prod.website-files.com/634dcd98720fb26a457ae36f/68cb01ab8c6b5e4df8db8511_HorizontalLogo_LightBG_Yellow_R.svg" alt="Gorilla Tag Logo" class="logo-img">
+                <h1 class="text-6xl text-[#FFCC44] mb-8 text-center font-black">COLOR CONVERTER</h1>
+                
+                <div class="gtag-card">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+                        <div class="space-y-9">
+                            <div><div class="flex justify-between text-3xl mb-2"><span>RED</span><span id="r-val" class="text-[#FFCC44]">5</span></div><input type="range" id="r-slider" min="0" max="9" value="5"></div>
+                            <div><div class="flex justify-between text-3xl mb-2"><span>GREEN</span><span id="g-val" class="text-[#FFCC44]">5</span></div><input type="range" id="g-slider" min="0" max="9" value="5"></div>
+                            <div><div class="flex justify-between text-3xl mb-2"><span>BLUE</span><span id="b-val" class="text-[#FFCC44]">5</span></div><input type="range" id="b-slider" min="0" max="9" value="5"></div>
+                        </div>
+                        <div class="flex flex-col items-center space-y-7">
+                            <div id="preview-circle" class="w-52 h-52 rounded-[50px] border-4 border-[#F2E8CF] shadow-2xl"></div>
+                            <div class="text-center"><p class="text-8xl text-white font-black" id="code-text">5 5 5</p></div>
+                        </div>
+                    </div>
+                    <div class="mt-10 pt-7 border-t border-white/5 flex flex-col md:flex-row gap-4">
+                        <div id="hex-box" class="flex-1 bg-black/40 p-5 rounded-2xl text-6xl text-[#FFCC44] text-center tracking-tighter">#8E8E8E</div>
+                        <div class="flex gap-4">
+                            <button onclick="copyHex()" class="gtag-button flex-1 md:flex-none"><span id="copy-text">COPY HEX</span></button>
+                            <button onclick="shareColor()" class="gtag-button share-btn-square" title="SHARE LINK">🔗</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="blender" class="content-panel">
+                <h1 class="text-7xl text-[#FFCC44] mb-12 text-center font-black">BLENDER PLUGIN</h1>
+                <div class="gtag-card text-center">
+                    <p class="text-4xl mb-8 opacity-90">GORILLA TAG COLOR CONVERTER ADDON</p>
+                    <p class="text-2xl mb-10 opacity-80">Convert 0-9 GT colors to RGB/HEX and apply directly to materials in Blender</p>
+                    
+                    <a href="gtag_color_camzzz.py" download class="gtag-button inline-block text-3xl py-6 px-12 mb-8">DOWNLOAD PLUGIN</a>
+                    
+                    <p class="text-xl opacity-80 mb-6">Installation:</p>
+                    <p class="text-lg opacity-70 mb-2">1. Open Blender → Edit → Preferences → Add-ons</p>
+                    <p class="text-lg opacity-70 mb-2">2. Click "Install..." and select the downloaded .py file</p>
+                    <p class="text-lg opacity-70 mb-6">3. Search for "Gorilla Tag Color" and enable it</p>
+                    
+                    <p class="text-lg opacity-60">Find it in the 3D View sidebar (N panel) under GTAG tab.</p>
+                </div>
+            </div>
+
+            <div id="famous" class="content-panel">
+                <h1 class="text-7xl text-[#FFCC44] mb-12 text-center font-black">CREATOR COLORS</h1>
+                <div class="gtag-card">
+                    <div class="famous-grid">
+                        <div class="famous-item" onclick="loadCreatorColor(0, 4, 4)"><div class="color-box-huge" style="background: rgb(0, 113, 113);"></div><p class="text-2xl font-bold">LEMMING</p><p class="opacity-50">0 4 4</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(7, 7, 7)"><div class="color-box-huge" style="background: rgb(198, 198, 198);"></div><p class="text-2xl font-bold">ELLIOT</p><p class="opacity-50">7 7 7</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(0, 8, 9)"><div class="color-box-huge" style="background: rgb(0, 227, 255);"></div><p class="text-2xl font-bold">JMANCURLY</p><p class="opacity-50">0 8 9</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(0, 3, 1)"><div class="color-box-huge" style="background: rgb(0, 85, 28);"></div><p class="text-2xl font-bold">MAXO</p><p class="opacity-50">0 3 1</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(7, 5, 9)"><div class="color-box-huge" style="background: rgb(198, 142, 255);"></div><p class="text-2xl font-bold">MAJORA</p><p class="opacity-50">7 5 9</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(4, 0, 7)"><div class="color-box-huge" style="background: rgb(113, 0, 198);"></div><p class="text-2xl font-bold">TTTPIG</p><p class="opacity-50">4 0 7</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(0, 9, 5)"><div class="color-box-huge" style="background: rgb(0, 255, 142);"></div><p class="text-2xl font-bold">CJVR</p><p class="opacity-50">0 9 5</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(1, 7, 1)"><div class="color-box-huge" style="background: rgb(28, 198, 28);"></div><p class="text-2xl font-bold">LUCIO</p><p class="opacity-50">1 7 1</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(0, 2, 0)"><div class="color-box-huge" style="background: rgb(0, 57, 0);"></div><p class="text-2xl font-bold">ILLEGAL</p><p class="opacity-50">0 2 0</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(0, 0, 8)"><div class="color-box-huge" style="background: rgb(0, 0, 227);"></div><p class="text-2xl font-bold">FRANK</p><p class="opacity-50">0 0 8</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(5, 0, 9)"><div class="color-box-huge" style="background: rgb(142, 0, 255);"></div><p class="text-2xl font-bold">FAADUU</p><p class="opacity-50">5 0 9</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(5, 0, 9)"><div class="color-box-huge" style="background: rgb(142, 0, 255);"></div><p class="text-2xl font-bold">ThatGT</p><p class="opacity-50">5 0 9</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(8, 6, 3)"><div class="color-box-huge" style="background: rgb(227, 170, 85);"></div><p class="text-2xl font-bold">K9</p><p class="opacity-50">8 6 3</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(9, 9, 9)"><div class="color-box-huge" style="background: rgb(255, 255, 255);"></div><p class="text-2xl font-bold">VMT</p><p class="opacity-50">9 9 9</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(9, 0, 0)"><div class="color-box-huge" style="background: rgb(255, 0, 0);"></div><p class="text-2xl font-bold">RYAN</p><p class="opacity-50">9 0 0</p></div>
+                        <div class="famous-item" onclick="loadCreatorColor(0, 0, 0)"><div class="color-box-huge" style="background: rgb(0, 0, 0);"></div><p class="text-2xl font-bold">TUXEDO</p><p class="opacity-50">0 0 0</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="maps" class="content-panel">
+                <h1 class="text-7xl text-[#FFCC44] mb-12 text-center font-black">MAPS</h1>
+                <div class="gtag-card">
+                    <p class="text-3xl mb-8 text-center opacity-80">PERMANENT LOCATIONS</p>
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/6/65/Forest23.png/revision/latest?cb=20230830230707" alt="Forest" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">FOREST</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/5/55/CaveUpdate.png/revision/latest?cb=20230731045214" alt="Caves" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">CAVES</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/3/33/CanyonUpdate.png/revision/latest?cb=20230731044844" alt="Canyon" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">CANYON</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://codehs.com/uploads/9f14ba50146e52363e87d104a591cf54" alt="City" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">CITY</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/2/2d/Mountain23.png/revision/latest?cb=20230830185231" alt="Mountain" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">MOUNTAIN</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/5/52/Cloudsmap.png/revision/latest?cb=20240406052334" alt="Clouds" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">CLOUDS</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/3/31/BM_MainRoom.png/revision/latest?cb=20240504232920" alt="Basement" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">BASEMENT</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/e/e6/Beachmap.jpg/revision/latest?cb=20240413021333" alt="Beach" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">BEACH</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/b/b6/Metropolis.png/revision/latest?cb=20240726004429" alt="Metropolis" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">METROPOLIS</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/f/fb/HDmapimage-Gtag29.jpg/revision/latest?cb=20241201202229" alt="Arcade" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">ARCADE</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/1/12/BayouSquare.png/revision/latest?cb=20240921112123" alt="Bayou" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">BAYOU</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/0/09/Atrium.png/revision/latest?cb=20250608151547" alt="Atrium" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">ATRIUM</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/0/0f/MonkeBlocksMap.jpg/revision/latest?cb=20241201201915" alt="Monke Blocks" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">MONKE BLOCKS</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/f/f3/Minesmap3.jpg/revision/latest?cb=20241201201254" alt="Mines" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">MINES</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/c/c6/Magmarena.png/revision/latest?cb=20250608151541" alt="Arena" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">ARENA</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/2/2d/Hoverparkrevamp.jpg/revision/latest?cb=20250321183253" alt="Hoverpark" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">HOVERPARK</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/8/8b/Critters5.jpg/revision/latest?cb=20250404192112" alt="Critters" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">CRITTERS</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/f/f6/GHOST_REACTOR.jpg/revision/latest?cb=20250504111603" alt="Ghost Reactor" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">GHOST REACTOR</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/9/97/ShareMyBlocks.png/revision/latest?cb=20250608151546" alt="Share My Blocks" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">SHARE MY BLOCKS</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/c/c0/GT_Ranked_2025.png/revision/latest?cb=20250901130512" alt="Ranked" class="w-full h-32 object-cover rounded-lg mb-3">
+                            <p class="text-xl font-bold">RANKED</p>
+                        </div>
+                    </div>
+                    <p class="text-center mt-8 text-xs opacity-40">erikk suggested this</p>
+                </div>
+            </div>
+
+            <div id="gamemodes" class="content-panel">
+                <h1 class="text-7xl text-[#FFCC44] mb-12 text-center font-black">GAMEMODES</h1>
+                <div class="gtag-card mb-8">
+                    <p class="text-4xl mb-6 text-center font-bold text-[#FFCC44]">PERMANENT GAMEMODES</p>
+                    <p class="text-xl mb-8 text-center opacity-70">ALWAYS AVAILABLE IN MOST MAPS</p>
+                    
+                    <div class="space-y-6">
+                        <div class="famous-item flex gap-6">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/9/9b/Casual.jpg/revision/latest?cb=20220719225643" alt="Casual" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">CASUAL</p>
+                                <p class="text-lg opacity-70">No competitive taggers. Exclusively for socialization, finding mutual communities, and private lobbies.</p>
+                                <p class="text-sm opacity-50 mt-2">Available: Any map except Ranked</p>
+                            </div>
+                        </div>
+                        
+                        <div class="famous-item flex gap-6">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/7/73/Infection.jpg/revision/latest?cb=20220719225651" alt="Infection" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">INFECTION</p>
+                                <p class="text-lg opacity-70">The primary game mode. Starts with one lava monke chosen at random. Whoever is tagged becomes lava too, continuing until everyone is tagged.</p>
+                                <p class="text-sm opacity-50 mt-2">Available: Most maps (excluding City, Basement, Arcade, Bayou, Arena, Critters, Ghost Reactor)</p>
+                            </div>
+                        </div>
+                        
+                        <div class="famous-item flex gap-6">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/7/7f/Hunt.jpg/revision/latest?cb=20220719225659" alt="Hunt" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">HUNT</p>
+                                <p class="text-lg opacity-70">Hunt your secret target while avoiding being tagged. Blue lava monkes slow down alive players. Match ends when only two hunters remain.</p>
+                                <p class="text-sm opacity-50 mt-2">Available: Rotating exclusive</p>
+                            </div>
+                        </div>
+                        
+                        <div class="famous-item flex gap-6">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/e/ea/Paintbrawl.webp/revision/latest?cb=20230615032045" alt="Paintbrawl" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">PAINTBRAWL</p>
+                                <p class="text-lg opacity-70">Use slingshots to shoot paint at opponents and pop their balloons. Eliminated players can only slow down living opponents.</p>
+                                <p class="text-sm opacity-50 mt-2">Available: Most maps (excluding City, Basement, Arcade, Bayou, Arena, Hoverpark, Critters, Ghost Reactor, Ranked)</p>
+                            </div>
+                        </div>
+                        
+                        <div class="famous-item flex gap-6">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/6/69/PropHauntBayou.png/revision/latest?cb=20250614141620" alt="Prop Hunt" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">PROP HUNT</p>
+                                <p class="text-lg opacity-70">Like Infection but hiders blend in with cosmetics placed around the house and try not to get found by seekers.</p>
+                                <p class="text-sm opacity-50 mt-2">Available: Bayou exclusive</p>
+                            </div>
+                        </div>
+                        
+                        <div class="famous-item flex gap-6">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/2/22/537574918_24695314893397287_194928708423804753_n.jpg/revision/latest?cb=20250824085208" alt="Super Infection" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">SUPER INFECTION / SUPER CASUAL</p>
+                                <p class="text-lg opacity-70">Provides players with items like Thrusters, Long Arms, and Dash. Buy items with Tech Points at Stations.</p>
+                                <p class="text-sm opacity-50 mt-2">Available: Forest, Caves, Canyon, Mountain, Clouds, Beach, Metropolis</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="gtag-card">
+                    <p class="text-4xl mb-6 text-center font-bold text-[#FFCC44]">LIMITED GAMEMODES</p>
+                    <p class="text-xl mb-8 text-center opacity-70">TEMPORARILY AVAILABLE - CHANGED EVERY FEW MONTHS</p>
+                    
+                    <div class="space-y-6">
+                        <div class="famous-item flex gap-6" style="opacity: 0.7;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/b/ba/GuardianGame.jpg/revision/latest?cb=20241101180330" alt="Guardian" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">GUARDIAN</p>
+                                <p class="text-lg opacity-70">One player is the big Guardian defending the Meteor. Others try to tap the Meteor last to become the next Guardian.</p>
+                                <p class="text-sm text-yellow-400 mt-2">Status: Unavailable - may return</p>
+                            </div>
+                        </div>
+                        
+                        <div class="famous-item flex gap-6">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/e/eb/FreezeTag.png/revision/latest?cb=20241214000832" alt="Freeze Tag" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">FREEZE TAG</p>
+                                <p class="text-lg opacity-70">Ice monkes freeze other players. Frozen players can be saved by teammates before fully freezing or they become ice monkes too.</p>
+                                <p class="text-sm text-green-400 mt-2">Status: Currently Available</p>
+                            </div>
+                        </div>
+                        
+                        <div class="famous-item flex gap-6" style="opacity: 0.7;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/3/30/Ambush.png/revision/latest?cb=20240809163655" alt="Ambush" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">AMBUSH</p>
+                                <p class="text-lg opacity-70">Similar to Infection but tagged players become invisible. Yellow particles emit when ghost monkes touch the ground.</p>
+                                <p class="text-sm text-red-400 mt-2">Status: Unavailable - may never return</p>
+                            </div>
+                        </div>
+                        
+                        <div class="famous-item flex gap-6" style="opacity: 0.7;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/a/ac/GhostTag24.jpg/revision/latest?cb=20241030112312" alt="Ghost Tag" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">GHOST TAG</p>
+                                <p class="text-lg opacity-70">Halloween exclusive. Like Ambush but without yellow particles. Use crystal balls around the map to view the ghosts.</p>
+                                <p class="text-sm text-red-400 mt-2">Status: Unavailable - may never return</p>
+                            </div>
+                        </div>
+                        
+                        <div class="famous-item flex gap-6" style="opacity: 0.7;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/5/5c/Thrusters_Upgrade_Tree.jpg/revision/latest?cb=20260110151816" alt="Gadgets" class="w-32 h-32 object-cover rounded-lg flex-shrink-0">
+                            <div class="text-left">
+                                <p class="text-3xl font-bold mb-2">GADGETS (BETA)</p>
+                                <p class="text-lg opacity-70">Beta version of Super Infection. Had fewer gadgets and was buggy. Replaced by Super Infection and Super Casual.</p>
+                                <p class="text-sm text-red-400 mt-2">Status: Won't return - replaced</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="critters" class="content-panel">
+                <h1 class="text-7xl text-[#FFCC44] mb-12 text-center font-black">CRITTERS</h1>
+                <div class="gtag-card">
+                    <p class="text-3xl mb-4 text-center opacity-80">PERMANENT CRITTERS</p>
+                    <div class="famous-grid mb-12">
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/5/5c/Green_Bean.png/revision/latest?cb=20250406075057" alt="Green Bean" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">GREEN BEAN</p>
+                            <p class="opacity-50 text-lg">RACCOON • CALM</p>
+                            <p class="opacity-40 text-sm">FOREST, GRASSLAND • DAY</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/7/75/Blue_Bandit.png/revision/latest?cb=20250406075058" alt="Blue Bandit" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">BLUE BANDIT</p>
+                            <p class="opacity-50 text-lg">RACCOON • CALM</p>
+                            <p class="opacity-40 text-sm">FOREST, GRASSLAND • NIGHT</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/b/b3/Mittens.png/revision/latest?cb=20250406075058" alt="Mittens" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">MITTENS</p>
+                            <p class="opacity-50 text-lg">CAT • WARY</p>
+                            <p class="opacity-40 text-sm">FOREST, MTN, DESERT, GRASS</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/8/88/Miss_Greeny.png/revision/latest?cb=20250406075058" alt="Miss Greeny" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">MISS GREENY</p>
+                            <p class="opacity-50 text-lg">CAT • WARY</p>
+                            <p class="opacity-40 text-sm">FOREST, MTN, DESERT, GRASS</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/4/4c/Tanner.png/revision/latest?cb=20250406075058" alt="Tanner" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">TANNER</p>
+                            <p class="opacity-50 text-lg">CAT • WARY</p>
+                            <p class="opacity-40 text-sm">FOREST • DAY</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/2/27/Tan_Bed.png/revision/latest?cb=20250406075058" alt="Tan Bed" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">TAN BED</p>
+                            <p class="opacity-50 text-lg">CAT • WARY</p>
+                            <p class="opacity-40 text-sm">FOREST, MTN, DESERT, GRASS • NIGHT</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/e/eb/TheProblem.png/revision/latest?cb=20250406075058" alt="The Problem" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">THE PROBLEM</p>
+                            <p class="opacity-50 text-lg">GOBLIN • VERY SKITTISH</p>
+                            <p class="opacity-40 text-sm">MOUNTAIN, DESERT</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/e/eb/ProblematicChickenWing.png/revision/latest?cb=20250406075058" alt="Problematic Chicken Wing" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">PROBLEMATIC CHICKEN WING</p>
+                            <p class="opacity-50 text-lg">BIRD • VERY SKITTISH</p>
+                            <p class="opacity-40 text-sm">MOUNTAIN, DESERT • DAY</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/c/c6/Spelunker.png/revision/latest?cb=20250406075058" alt="Spelunker" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">SPELUNKER</p>
+                            <p class="opacity-50 text-lg">GOBLIN • VERY SKITTISH</p>
+                            <p class="opacity-40 text-sm">CAVE</p>
+                        </div>
+                    </div>
+                    
+                    <p class="text-3xl mb-4 text-center opacity-80 mt-8">LIMITED TIME CRITTERS</p>
+                    <div class="famous-grid">
+                        <div class="famous-item" style="opacity: 0.6;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/7/75/Bloop2.png/revision/latest?cb=20250421134026" alt="Bloop" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">BLOOP</p>
+                            <p class="opacity-50 text-lg">EGG • CALM</p>
+                            <p class="opacity-40 text-sm">FOREST, DESERT</p>
+                            <p class="text-red-400 text-xs mt-2">NOT AVAILABLE</p>
+                        </div>
+                        <div class="famous-item" style="opacity: 0.6;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/4/44/Zeggo.png/revision/latest?cb=20250427134332" alt="Zeggo" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">ZEGGO</p>
+                            <p class="opacity-50 text-lg">EGG • WARY</p>
+                            <p class="opacity-40 text-sm">FOREST, DESERT</p>
+                            <p class="text-red-400 text-xs mt-2">NOT AVAILABLE</p>
+                        </div>
+                        <div class="famous-item" style="opacity: 0.6;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/f/f5/Springgy.png/revision/latest?cb=20250427134828" alt="Springgy" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">SPRINGGY</p>
+                            <p class="opacity-50 text-lg">EGG • WARY</p>
+                            <p class="opacity-40 text-sm">FOREST</p>
+                            <p class="text-red-400 text-xs mt-2">NOT AVAILABLE</p>
+                        </div>
+                        <div class="famous-item" style="opacity: 0.6;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/9/92/Glowble.png/revision/latest?cb=20250512173919" alt="Glowble" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">GLOWBLE</p>
+                            <p class="opacity-50 text-lg">EGG • WARY</p>
+                            <p class="opacity-40 text-sm">FOREST</p>
+                            <p class="text-red-400 text-xs mt-2">NOT AVAILABLE</p>
+                        </div>
+                        <div class="famous-item" style="opacity: 0.6;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/3/3f/PeePin.png/revision/latest?cb=20250512153244" alt="PeePin" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">PEEPIN</p>
+                            <p class="opacity-50 text-lg">EGG • WARY</p>
+                            <p class="opacity-40 text-sm">DESERT • DAY</p>
+                            <p class="text-red-400 text-xs mt-2">NOT AVAILABLE</p>
+                        </div>
+                        <div class="famous-item" style="opacity: 0.6;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/0/04/Craggit.png/revision/latest?cb=20250512155447" alt="Craggit" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">CRAGGIT</p>
+                            <p class="opacity-50 text-lg">EGG • VERY SKITTISH</p>
+                            <p class="opacity-40 text-sm">DESERT</p>
+                            <p class="text-red-400 text-xs mt-2">NOT AVAILABLE</p>
+                        </div>
+                        <div class="famous-item" style="opacity: 0.6;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/1/12/Afikomen.png/revision/latest?cb=20250427214017" alt="Afikomen" class="color-box-huge" style="object-fit: contain; background: rgba(0,0,0,0.2);">
+                            <p class="text-2xl font-bold">AFIKOMEN</p>
+                            <p class="opacity-50 text-lg">EGG • VERY SKITTISH</p>
+                            <p class="opacity-40 text-sm">DESERT, CAVE • NIGHT</p>
+                            <p class="text-red-400 text-xs mt-2">NOT AVAILABLE</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="progression" class="content-panel">
+                <h1 class="text-7xl text-[#FFCC44] mb-12 text-center font-black">PROGRESSION</h1>
+                <div class="gtag-card">
+                    <p class="text-3xl mb-8 text-center opacity-80">RANK UP THROUGH MINERAL TIERS</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/c/c0/ProgressionBadge1.png/revision/latest?cb=20250607230233" alt="Bronze Badge" class="w-32 h-32 mx-auto mb-4" style="object-fit: contain;">
+                            <p class="text-4xl font-black text-[#CD7F32] mb-2">A</p>
+                            <p class="text-3xl font-bold mb-3">BRONZE</p>
+                            <p class="text-xl opacity-70">0 POINTS</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/0/08/ProgressionBadge2.png/revision/latest?cb=20250607230233" alt="Silver Badge" class="w-32 h-32 mx-auto mb-4" style="object-fit: contain;">
+                            <p class="text-4xl font-black text-[#C0C0C0] mb-2">B</p>
+                            <p class="text-3xl font-bold mb-3">SILVER</p>
+                            <p class="text-xl opacity-70">20 POINTS</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/4/40/ProgressionBadge3.png/revision/latest?cb=20250607230233" alt="Gold Badge" class="w-32 h-32 mx-auto mb-4" style="object-fit: contain;">
+                            <p class="text-4xl font-black text-[#FFD700] mb-2">C</p>
+                            <p class="text-3xl font-bold mb-3">GOLD</p>
+                            <p class="text-xl opacity-70">100 POINTS</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/3/3c/ProgressionBadge4.png/revision/latest?cb=20250607230231" alt="Diamond Badge" class="w-32 h-32 mx-auto mb-4" style="object-fit: contain;">
+                            <p class="text-4xl font-black text-[#B9F2FF] mb-2">D</p>
+                            <p class="text-3xl font-bold mb-3">DIAMOND</p>
+                            <p class="text-xl opacity-70">500 POINTS</p>
+                        </div>
+                    </div>
+                    <div class="bg-blue-500/10 p-8 rounded-3xl border border-blue-500/20 mt-8">
+                        <p class="text-blue-400 mb-4 tracking-widest text-3xl">HOW TO EARN POINTS</p>
+                        <p class="text-xl opacity-70 leading-relaxed">COMPLETE CHALLENGES, PLAY MATCHES, AND EXPLORE MAPS TO EARN PROGRESSION POINTS. EACH RANK UNLOCKS NEW COSMETICS AND REWARDS!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ranked" class="content-panel">
+                <h1 class="text-7xl text-[#FFCC44] mb-12 text-center font-black">RANKED MODE</h1>
+                <div class="gtag-card">
+                    <p class="text-3xl mb-8 text-center opacity-80">8 COMPETITIVE RANKS TO CLIMB</p>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/d/dd/Ranked_Icon_Wood.png/revision/latest?cb=20250901130539" alt="Wood Rank" class="w-28 h-28 mx-auto mb-3" style="object-fit: contain;">
+                            <p class="text-3xl font-black text-[#8B4513] mb-2">A</p>
+                            <p class="text-2xl font-bold">WOOD</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/c/ce/Ranked_Icon_Rock.png/revision/latest?cb=20250901130540" alt="Rock Rank" class="w-28 h-28 mx-auto mb-3" style="object-fit: contain;">
+                            <p class="text-3xl font-black text-[#808080] mb-2">B</p>
+                            <p class="text-2xl font-bold">ROCK</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/e/eb/Ranked_Icon_Bronze.png/revision/latest?cb=20250901130540" alt="Bronze Rank" class="w-28 h-28 mx-auto mb-3" style="object-fit: contain;">
+                            <p class="text-3xl font-black text-[#CD7F32] mb-2">C</p>
+                            <p class="text-2xl font-bold">BRONZE</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/c/c1/Ranked_Icon_Silver.png/revision/latest?cb=20250901130540" alt="Silver Rank" class="w-28 h-28 mx-auto mb-3" style="object-fit: contain;">
+                            <p class="text-3xl font-black text-[#C0C0C0] mb-2">D</p>
+                            <p class="text-2xl font-bold">SILVER</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/8/87/Ranked_Icon_Gold.png/revision/latest?cb=20250901130540" alt="Gold Rank" class="w-28 h-28 mx-auto mb-3" style="object-fit: contain;">
+                            <p class="text-3xl font-black text-[#FFD700] mb-2">E</p>
+                            <p class="text-2xl font-bold">GOLD</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/d/d8/Ranked_Icon_Platinum.png/revision/latest?cb=20250901130540" alt="Platinum Rank" class="w-28 h-28 mx-auto mb-3" style="object-fit: contain;">
+                            <p class="text-3xl font-black text-[#E5E4E2] mb-2">F</p>
+                            <p class="text-2xl font-bold">PLATINUM</p>
+                        </div>
+                        <div class="famous-item">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/2/2b/Ranked_Icon_Crystal.png/revision/latest?cb=20250901130541" alt="Crystal Rank" class="w-28 h-28 mx-auto mb-3" style="object-fit: contain;">
+                            <p class="text-3xl font-black text-[#B9F2FF] mb-2">G</p>
+                            <p class="text-2xl font-bold">CRYSTAL</p>
+                        </div>
+                        <div class="famous-item" style="border: 2px solid #FFCC44;">
+                            <img src="https://static.wikia.nocookie.net/gorillatag/images/a/ac/Ranked_Icon_Banana.png/revision/latest?cb=20250901130540" alt="Banana Rank" class="w-28 h-28 mx-auto mb-3" style="object-fit: contain;">
+                            <p class="text-3xl font-black text-[#FFCC44] mb-2">H</p>
+                            <p class="text-2xl font-bold">BANANA</p>
+                            <p class="text-xs text-[#FFCC44] mt-2">HIGHEST RANK</p>
+                        </div>
+                    </div>
+                    <div class="bg-purple-500/10 p-8 rounded-3xl border border-purple-500/20 mt-8">
+                        <p class="text-purple-400 mb-4 tracking-widest text-3xl">ABOUT RANKED MODE</p>
+                        <p class="text-xl opacity-70 leading-relaxed">COMPETE IN RANKED MATCHES TO CLIMB THE LADDER FROM WOOD TO THE PRESTIGIOUS BANANA RANK. EACH RANK IS AWARDED TO THOSE WHO TRY THEIR HARDEST!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="trading" class="content-panel">
+                <h1 class="text-7xl text-[#FFCC44] mb-12 text-center font-black">TRADING CARDS</h1>
+                
+                <div class="gtag-card">
+                    <p class="text-3xl mb-8 text-center opacity-80">GORILLA TAG BIRTHDAY BASH (2025)</p>
+
+                    <div class="trading-grid">
+
+                        <div class="trading-card">
+                            <img src="https://codehs.com/uploads/e59964c20515cb220944d6598c4fd8f5" alt="PARTY HAT MONKE">
+                            <h3 class="text-3xl font-black mb-2 text-white">PARTY HAT MONKE</h3>
+                            <p class="text-xl rarity-common mb-1">COMMON</p>
+                            <p class="text-lg opacity-70 mb-3">1 / 30,700</p>
+                            <div class="text-base opacity-60 mt-4">CLIMBING 6 • SWINGING 5 • TAGGING 8 • EVASION 9 • MERRYMAKING 10</div>
+                        </div>
+
+                        <div class="trading-card">
+                            <img src="https://codehs.com/uploads/4c785b5c18bc0247795c0333fa0aed19" alt="TOP HAT MONKE">
+                            <h3 class="text-3xl font-black mb-2 text-white">TOP HAT MONKE</h3>
+                            <p class="text-xl rarity-rare mb-1">RARE</p>
+                            <p class="text-lg opacity-70 mb-3">1 / 15,368</p>
+                            <div class="text-base opacity-60 mt-4">CLIMBING 7 • SWINGING 9 • TAGGING 4 • EVASION 9 • CHARISMA 10</div>
+                        </div>
+
+                        <div class="trading-card">
+                            <img src="https://codehs.com/uploads/0e0fc08d1f5db6b81b8b6796333e87ec" alt="MONKE MONKE">
+                            <h3 class="text-3xl font-black mb-2 text-white">MONKE MONKE</h3>
+                            <p class="text-xl rarity-super mb-1">SUPER RARE</p>
+                            <p class="text-lg opacity-70 mb-3">1 / 10,234</p>
+                            <div class="text-base opacity-60 mt-4">CLIMBING 8 • SWINGING 9 • TAGGING 6 • EVASION 5 • MONKE 10</div>
+                        </div>
+
+                        <div class="trading-card">
+                            <img src="https://codehs.com/uploads/3b9c59a9aba8d478411de3263345bde2" alt="I ❤️ GT MONKE">
+                            <h3 class="text-3xl font-black mb-2 text-white">I ❤️ GT MONKE</h3>
+                            <p class="text-xl rarity-ultra mb-1">ULTRA RARE</p>
+                            <p class="text-lg opacity-70 mb-3">1 / 3,071</p>
+                            <div class="text-base opacity-60 mt-4">CLIMBING 5 • SWINGING 4 • TAGGING 8 • EVASION 7 • CARING 10</div>
+                        </div>
+
+                        <div class="trading-card">
+                            <img src="https://codehs.com/uploads/711c16e06007d666e9d62379144a0931" alt="MOD STICK">
+                            <h3 class="text-3xl font-black mb-2 text-white">MOD STICK</h3>
+                            <p class="text-xl rarity-legendary mb-1">LEGENDARY</p>
+                            <p class="text-lg opacity-70 mb-3">1 / 1,000</p>
+                            <div class="text-base opacity-60 mt-4">AUTHORITY 10 • ENFORCEMENT • VISIBILITY • RESPONSIBILITY • COMMUNITY TRUST</div>
+                        </div>
+
+                    </div>
+
+                    <p class="text-center mt-12 text-lg opacity-60">
+                        © 2021–2025 Another Axiom Inc.
+                    </p>
+                </div>
+            </div>
+
+            <div id="official" class="content-panel">
+                <h1 class="text-8xl text-[#FFCC44] mb-12 text-center font-black">OFFICIAL LINKS</h1>
+                <div class="gtag-card space-y-6">
+                    <a href="https://www.gorillatagvr.com/" target="_blank" class="resource-link text-center text-6xl">WEBSITE</a>
+                    <a href="https://discord.gg/gorillatag" target="_blank" class="resource-link text-center text-6xl">DISCORD</a>
+                    <a href="https://twitter.com/GorillaTagVR" target="_blank" class="resource-link text-center text-6xl">TWITTER / X</a>
+                </div>
+            </div>
+
+            <div id="resources" class="content-panel">
+                <h1 class="text-8xl text-[#FFCC44] mb-12 text-center font-black">RESOURCES</h1>
+                <div class="gtag-card">
+                    <a href="https://discord.gg/FtupMhJUvg" target="_blank" class="resource-link">
+                        <h3 class="text-4xl text-[#FFCC44]">NACHO ENGINE</h3>
+                        <p class="text-2xl opacity-60">BEST PLACE FOR GAME ASSETS AND RIPS.</p>
+                    </a>
+                    <a href="https://gorillatag.fandom.com/wiki/Gorilla_Tag_Wiki" target="_blank" class="resource-link">
+                        <h3 class="text-4xl text-[#FFCC44]">GTAG WIKI</h3>
+                        <p class="text-2xl opacity-60">LORE, ITEMS, AND COSMETIC LISTS.</p>
+                    </a>
+                </div>
+            </div>
+
+            <div id="credits" class="content-panel">
+                <h1 class="text-8xl text-[#FFCC44] mb-12 text-center font-black">CREDITS</h1>
+                <div class="gtag-card text-center space-y-12">
+                    <p class="text-7xl font-black">DESIGNED BY <span class="text-[#FFCC44]">CAMZZZ</span></p>
+                    <div class="bg-red-500/10 p-12 rounded-3xl border border-red-500/20">
+                        <p class="text-red-400 mb-6 tracking-widest text-4xl">LEGAL NOTICE</p>
+                        <p class="text-2xl opacity-70 leading-relaxed">THIS IS A FAN-MADE PROJECT. WE ARE NOT AFFILIATED WITH ANOTHER AXIOM. GORILLA TAG IS A REGISTERED TRADEMARK.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const colorMap = { 0: 0, 1: 28, 2: 57, 3: 85, 4: 113, 5: 142, 6: 170, 7: 198, 8: 227, 9: 255 };
+        const rSlider = document.getElementById('r-slider');
+        const gSlider = document.getElementById('g-slider');
+        const bSlider = document.getElementById('b-slider');
+
+        function updateColors() {
+            const r = rSlider.value, g = gSlider.value, b = bSlider.value;
+            const rgbString = `rgb(${colorMap[r]}, ${colorMap[g]}, ${colorMap[b]})`;
+            
+            document.getElementById('r-val').innerText = r;
+            document.getElementById('g-val').innerText = g;
+            document.getElementById('b-val').innerText = b;
+            document.getElementById('code-text').innerText = `${r} ${g} ${b}`;
+            
+            const toHex = (n) => { 
+                let h = colorMap[n].toString(16); 
+                return h.length === 1 ? '0' + h : h; 
+            };
+            const hex = `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+            document.getElementById('hex-box').innerText = hex;
+            document.getElementById('preview-circle').style.backgroundColor = rgbString;
+        }
+
+        function shareColor() {
+            const code = `${rSlider.value}${gSlider.value}${bSlider.value}`;
+            const url = window.location.origin + window.location.pathname + '?color=' + code;
+            navigator.clipboard.writeText(url).then(() => {
+                alert("SHAREABLE LINK COPIED!");
+            });
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            document.getElementById('tab-' + tabId).classList.add('active');
+            document.querySelector('.content-container').scrollTop = 0;
+        }
+
+        function loadCreatorColor(r, g, b) {
+            rSlider.value = r; gSlider.value = g; bSlider.value = b;
+            updateColors();
+            showTab('converter');
+        }
+
+        function copyHex() {
+            navigator.clipboard.writeText(document.getElementById('hex-box').innerText).then(() => {
+                const btnText = document.getElementById('copy-text');
+                btnText.innerText = "COPIED!";
+                setTimeout(() => btnText.innerText = "COPY HEX", 2000);
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const colorParam = urlParams.get('color');
+            if (colorParam && colorParam.length === 3) {
+                rSlider.value = colorParam[0];
+                gSlider.value = colorParam[1];
+                bSlider.value = colorParam[2];
+            }
+            updateColors();
+
+            setTimeout(() => {
+                const banner = document.getElementById('notification-banner');
+                if (banner && banner.style.display !== 'none') {
+                    banner.style.display = 'none';
+                }
+            }, 12000);
+        });
+
+        [rSlider, gSlider, bSlider].forEach(s => s.addEventListener('input', updateColors));
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const toggleBtn = document.getElementById('toggleBtn');
+            sidebar.classList.toggle('hidden');
+            toggleBtn.classList.toggle('sidebar-hidden');
+            toggleBtn.innerText = sidebar.classList.contains('hidden') ? '☰' : '✕';
+        }
+    </script>
+</body>
+</html>
